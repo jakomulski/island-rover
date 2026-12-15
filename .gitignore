@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.blend1
+# local to one computer
+.mcp.json
+.codex/
+*.blend

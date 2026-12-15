@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Island Rover</title>
+<meta name="claude:search" content="A 3D browser driving game and device benchmark. Drive an orange beach buggy around a low-poly island, collect twelve crystals against the clock, jump ramps and smash crates, with touch, keyboard or a controller. An on-screen panel shows frame rate, graphics API and GPU, and a one-minute test measures what the device can handle.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#12363b;--paper:#fff6e3;--sun:#f26b21;--sea:#0d8f9b;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#8fd6e0;color:var(--ink);font:500 18px/1.35 "Barlow Condensed","Arial Narrow",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+canvas{position:fixed;top:0;left:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+button,select{font-family:inherit;font-size:19px;font-weight:600;line-height:1;color:inherit;border:0;border-radius:10px;min-height:46px;padding:0 18px;background:#fff;cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+.go{background:var(--sun);color:#fff;font-weight:700;font-size:24px;min-height:58px;padding:0 30px}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+.card{background:var(--paper);border-radius:18px;padding:24px}
+#menu{position:fixed;left:calc(var(--l) + clamp(16px,5vw,72px));bottom:calc(var(--b) + clamp(16px,6vh,64px));width:min(430px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;-webkit-overflow-scrolling:touch}
+h1{font-size:clamp(40px,9vh,64px);line-height:.95;font-weight:700}
+h2{font-size:34px;line-height:1.05;font-weight:700}
+#menu p{margin:8px 0 18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row>*{flex:1 1 auto}
+#menu .row+.row{margin-top:10px}
+label{display:flex;align-items:center;gap:8px;white-space:nowrap}label select{flex:1}
+#hint{font-size:17px;margin:16px 0 0!important}
+#perf{position:fixed;top:calc(var(--t) + 10px);left:calc(var(--l) + 10px);width:232px;background:rgba(10,38,43,.86);color:#eafcff;border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.3;pointer-events:none}
+#perf b{font-size:40px;line-height:.9;font-weight:700;font-variant-numeric:tabular-nums}
+#perf .top{display:flex;align-items:flex-end;justify-content:space-between}
+#perf canvas{position:static;width:100%;height:34px;margin:6px 0 4px}
+#perf dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;margin:0}#perf dt{opacity:.75}#perf dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#perf.mini dl,#perf.mini canvas{display:none}#perf.mini{width:150px}
+#bar{position:fixed;top:calc(var(--t) + 10px);right:calc(var(--r) + 10px);display:flex;gap:8px}
+#bar button{background:rgba(10,38,43,.86);color:#fff;padding:0 14px}
+#score{position:fixed;top:calc(var(--t) + 10px);left:50%;transform:translateX(-50%);text-align:center;color:#fff;background:rgba(10,38,43,.86);border-radius:12px;padding:6px 16px 8px;pointer-events:none;white-space:nowrap}
+#score b{display:block;font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+#speed{position:fixed;bottom:calc(var(--b) + 16px);left:50%;transform:translateX(-50%);color:#fff;font-size:20px;background:rgba(10,38,43,.86);border-radius:12px;padding:4px 16px;pointer-events:none}
+#speed b{font-size:38px;font-variant-numeric:tabular-nums}
+#msg{position:fixed;top:34%;left:0;right:0;text-align:center;color:#fff;font-size:clamp(36px,8vw,64px);font-weight:700;text-shadow:0 3px 0 rgba(10,38,43,.55);pointer-events:none}
+.touch{position:fixed;bottom:calc(var(--b) + 22px);touch-action:none}
+#steer{left:calc(var(--l) + 20px);width:clamp(140px,38vw,210px);height:96px;border-radius:48px;background:rgba(10,38,43,.5)}
+#steer i{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px;border-radius:50%;background:var(--paper);pointer-events:none}
+#pedals{right:calc(var(--r) + 20px);display:flex;gap:10px;align-items:flex-end}
+#pedals div{width:72px;height:80px;border-radius:18px;background:rgba(10,38,43,.6);color:#fff;font-size:19px;font-weight:600;display:flex;align-items:center;justify-content:center}
+#pedals #pgo{height:112px;width:84px;background:var(--sun)}#pedals #pboost{position:absolute;right:0;bottom:122px;height:58px;width:84px;background:var(--sea)}
+#pedals .on{filter:brightness(1.3)}
+#run{position:fixed;left:50%;bottom:calc(var(--b) + 24px);transform:translateX(-50%);width:min(480px,calc(100% - 32px));padding:16px 20px}
+#run progress{width:100%;height:12px;margin:8px 0;accent-color:var(--sun)}
+#run .row{justify-content:space-between}#run .row button{flex:none}
+#result{position:fixed;top:calc(var(--t) + 12px);max-height:calc(100% - var(--t) - var(--b) - 24px);left:50%;transform:translateX(-50%);width:min(640px,calc(100% - 24px));overflow:auto;-webkit-overflow-scrolling:touch}
+#result table{width:100%;border-collapse:collapse;margin:14px 0;font-size:19px}#result td{padding:7px 0;border-top:1px solid #d9cdb2;vertical-align:top}#result td+td{white-space:nowrap;text-align:right;font-weight:700;padding-left:12px;font-variant-numeric:tabular-nums}
+#verdict{font-size:20px;margin-top:8px}
+#dev{font-size:16px;margin-bottom:14px;overflow-wrap:anywhere}
+#boot{position:fixed;left:0;top:0;right:0;bottom:0;background:#8fd6e0;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#boot .card{width:min(560px,100%)}
+#boot ul{list-style:none;padding:0;margin:14px 0 0;font-size:19px}#boot li{display:flex;justify-content:space-between;border-top:1px solid #d9cdb2;padding:6px 0}
+#boot small{display:block;font-size:15px;margin-top:12px;overflow-wrap:anywhere}
+@media(max-height:500px){#menu{bottom:12px;top:auto;width:min(400px,calc(100% - 32px));padding:14px 18px}h1{font-size:38px}#menu p{margin:4px 0 10px}#hint{display:none}.go{min-height:48px}#perf:not(.mini){font-size:13px;width:200px}}
+@media(pointer:coarse){#kb{display:none}}
+@media(max-width:620px){#full{display:none}#score{top:calc(var(--t) + 66px);left:auto;right:calc(var(--r) + 10px);transform:none}#speed.t{bottom:calc(var(--b) + 236px)}}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="boot"><div class="card"><h2 id="bt">Loading the island</h2><p id="bp">Checking what this browser can do.</p><ul id="caps"></ul><small id="ua"></small></div></div>
+<section id="menu" class="card" hidden>
+  <h1>Island Rover</h1>
+  <p>Find all 12 crystals. <span id="best"></span></p>
+  <div class="row"><button class="go" id="drive">Drive</button><button id="bench" style="min-height:58px">Test device (1 min)</button></div>
+  <div class="row"><label for="quality">Quality <select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><button id="api"></button></div>
+  <p id="hint"><span id="kb">Keyboard: arrows or WASD, Shift boosts, Space is the handbrake, R resets.<br></span>Controller: R2 go, L2 brake, left stick steers, Cross boosts, Square is the handbrake, Triangle resets.</p>
+</section>
+<div id="perf" hidden><div class="top"><span><b id="fps">0</b> fps</span><span id="low"></span></div><canvas id="graph" width="208" height="34"></canvas><dl id="stats"></dl></div>
+<div id="bar" hidden><button id="stat">Stats</button><button id="full">Full screen</button><button id="home">Menu</button></div>
+<div id="score" hidden><b id="time">0.0</b><span id="got"></span></div>
+<div id="speed" hidden><b id="kmh">0</b> km/h</div>
+<div id="msg"></div>
+<div id="steer" class="touch" hidden><i></i></div>
+<div id="pedals" class="touch" hidden><div id="pboost">Boost</div><div id="pback">Brake</div><div id="pgo">Go</div></div>
+<div id="run" class="card" hidden><b id="rname"></b><progress id="rbar" max="1" value="0"></progress><div class="row"><span id="rval"></span><button id="stop">Stop test</button></div></div>
+<section id="result" class="card" hidden><h2>What this device can do</h2><p id="verdict"></p><table><tbody id="rows"></tbody></table><p id="dev"></p><div class="row"><button class="go" id="copy">Copy results</button><button id="again">Run again</button><button id="back">Menu</button></div></section>
+<script>
+/* Old-style script on purpose: on a browser too old for the game it still says what is missing. */
+(function(){
+  var caps=[],d=document,w=window;
+  function gl(n){try{var c=d.createElement('canvas');var g=c.getContext(n);if(!g)return false;var l=g.getExtension('WEBGL_lose_context');if(l)l.loseContext();return true}catch(e){return false}}
+  caps.push(['WebGPU (newest graphics)',!!navigator.gpu]);
+  caps.push(['WebGL 2',gl('webgl2')]);
+  caps.push(['WebGL 1',gl('webgl')]);
+  caps.push(['WebAssembly',typeof WebAssembly==='object']);
+  caps.push(['Controller support',!!navigator.getGamepads]);
+  caps.push(['Secure page (HTTPS)',w.isSecureContext!==false]);
+  var h='';for(var i=0;i<caps.length;i++)h+='<li><span>'+caps[i][0]+'</span><b>'+(caps[i][1]?'Yes':'No')+'</b></li>';
+  d.getElementById('caps').innerHTML=h;d.getElementById('ua').textContent=navigator.userAgent;
+  w.__caps=caps;
+  w.__fail=function(m){if(w.__started)return;d.getElementById('bt').textContent='The game can’t start here';d.getElementById('bp').textContent=m+' Take a photo of this screen: it shows what this browser supports.'};
+  w.onerror=function(m){w.__fail('Error: '+m+'.')};
+  if(!caps[1][1]&&!caps[0][1])w.__fail('This browser has no WebGL 2 or WebGPU, which 3D games need.');
+  else setTimeout(function(){if(!w.__started)w.__fail('It did not start within 40 seconds.')},40000);
+})();
+</script>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
